@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Vault</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #0d0d12;
+      color: #f4f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #hud {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      font-size: 14px;
+      color: #7a7a8c;
+      pointer-events: none;
+    }
+
+    #vault-btn {
+      position: fixed;
+      padding: 16px 26px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: 0.5px;
+      color: #0d0d12;
+      background: #00ff9d;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(0, 255, 157, 0.45);
+      transition: left 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    #vault-btn:hover {
+      background: #ffffff;
+      box-shadow: 0 0 35px rgba(255, 255, 255, 0.7);
+    }
+
+    #vault-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 13, 18, 0.94);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    #vault-modal h1 {
+      font-size: 2.5rem;
+      color: #00ff9d;
+      margin-bottom: 12px;
+    }
+
+    #vault-modal p {
+      max-width: 440px;
+      line-height: 1.6;
+      color: #c2c2d1;
+      margin-bottom: 24px;
+    }
+
+    #reset-btn {
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      background: transparent;
+      color: #00ff9d;
+      border: 2px solid #00ff9d;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #reset-btn:hover {
+      background: #00ff9d;
+      color: #0d0d12;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">Dodges: <span id="dodges">0</span></div>
+
+  <button id="vault-btn">Click to open secret vault</button>
+
+  <div id="vault-modal">
+    <h1>🔓 VAULT UNLOCKED</h1>
+    <p id="win-text"></p>
+    <button id="reset-btn">Lock vault & try again</button>
+  </div>
+
+  <script>
+    const btn = document.getElementById("vault-btn");
+    const modal = document.getElementById("vault-modal");
+    const dodgesEl = document.getElementById("dodges");
+    const winText = document.getElementById("win-text");
+    const resetBtn = document.getElementById("reset-btn");
+
+    let dodges = 0;
+    let locked = true;
+    let lastDodgeTime = 0;
+
+    function centerButton() {
+      const rect = btn.getBoundingClientRect();
+      btn.style.left = `${(window.innerWidth - rect.width) / 2}px`;
+      btn.style.top = `${(window.innerHeight - rect.height) / 2}px`;
+    }
+
+    function dodgeFrom(cursorX, cursorY) {
+      if (!locked) return;
+
+      const rect = btn.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      const dx = centerX - cursorX;
+      const dy = centerY - cursorY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 140) {
+        const now = Date.now();
+        if (now - lastDodgeTime < 70) return;
+        lastDodgeTime = now;
+
+        const maxX = window.innerWidth - rect.width - 20;
+        const maxY = window.innerHeight - rect.height - 20;
+
+        // Pick a random spot at least 220px away from the cursor
+        let newX, newY, tries = 0;
+        do {
+          newX = 20 + Math.random() * Math.max(0, maxX - 20);
+          newY = 20 + Math.random() * Math.max(0, maxY - 20);
+          tries++;
+        } while (
+          Math.hypot(newX + rect.width / 2 - cursorX, newY + rect.height / 2 - cursorY) < 220 &&
+          tries < 15
+        );
+
+        btn.style.left = `${newX}px`;
+        btn.style.top = `${newY}px`;
+
+        dodges++;
+        dodgesEl.textContent = dodges;
+      }
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      dodgeFrom(e.clientX, e.clientY);
+    });
+
+    btn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      dodgeFrom(touch.clientX, touch.clientY);
+    });
+
+    btn.addEventListener("click", () => {
+      locked = false;
+      winText.textContent = `You actually caught it after ${dodges} dodges. Inside the vault is a sticky note that reads: "Nice reflexes. Now go drink some water."`;
+      modal.style.display = "flex";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      dodges = 0;
+      dodgesEl.textContent = "0";
+      modal.style.display = "none";
+      locked = true;
+      centerButton();
+    });
+
+    window.addEventListener("resize", centerButton);
+    centerButton();
+  </script>
+</body>
+</html>
